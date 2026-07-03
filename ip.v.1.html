@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบคำนวณ IPv4/IPv6 & ศูนย์จัดการระบบเครือข่ายอินเทอร์เน็ต</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif, 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        body {
+            background-color: #f0f4f8;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        /* ปรับ Layout รองรับกล่องข้อความฝั่งขวา */
+        .main-layout {
+            display: flex;
+            width: 100%;
+            max-width: 1250px;
+            gap: 25px;
+            align-items: flex-start;
+        }
+
+        .left-content-area {
+            flex: 1;
+            max-width: 850px;
+            width: 100%;
+        }
+
+        /* แถบประกาศข่าวสาร (Top Announcement) */
+        .announcement-banner {
+            width: 100%;
+            max-width: 1250px;
+            background-color: #feebc8;
+            border-left: 5px solid #dd6b20;
+            color: #744210;
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            font-weight: 600;
+            display: none; /* เปิดเมื่อมีประกาศ */
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .container {
+            background-color: #ffffff;
+            width: 100%;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            margin-bottom: 25px;
+        }
+
+        /* ส่วนหัว */
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .admin-badge-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .admin-badge-btn:hover {
+            background-color: white;
+            color: #1e3c72;
+        }
+
+        /* เมนูสลับแท็บ */
+        .tabs {
+            display: flex;
+            background-color: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 15px;
+            background: none;
+            border: none;
+            font-size: 15px;
+            font-weight: bold;
+            color: #6c757d;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            outline: none;
+            text-align: center;
+        }
+
+        .tab-btn:hover {
+            background-color: #edf2f7;
+            color: #2a5298;
+        }
+
+        .tab-btn.active {
+            color: #2a5298;
+            border-bottom: 3px solid #2a5298;
+            background-color: #ffffff;
+        }
+
+        /* ส่วนเนื้อหาฟอร์ม */
+        .content {
+            padding: 30px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #4a5568;
+        }
+
+        .input-group input, .input-group select, .input-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #cbd5e0;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: all 0.3s;
+            color: #2d3748;
+            background-color: #fff;
+        }
+
+        .input-group input:focus, .input-group select:focus, .input-group textarea:focus {
+            border-color: #2a5298;
+            box-shadow: 0 0 0 3px rgba(42, 82, 152, 0.15);
+            outline: none;
+        }
+
+        .help-text {
+            font-size: 12px;
+            color: #718096;
+            margin-top: 5px;
+        }
+
+        .btn-calc {
+            width: 100%;
+            padding: 14px;
+            background-color: #2a5298;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-calc:hover {
+            background-color: #1e3c72;
+        }
+
+        /* ส่วนแสดงผลลัพธ์ */
+        .result-box {
+            margin-top: 25px;
+            border-radius: 8px;
+            padding: 20px;
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-box.netmask-mode { background-color: #e3f2fd; border-left: 5px solid #1e88e5; }
+        .result-box.ip-mode { background-color: #e8f5e9; border-left: 5px solid #43a047; }
+        .result-box.ipv6-mode { background-color: #f3e5f5; border-left: 5px solid #8e24aa; }
+
+        .result-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #1a202c;
+        }
+
+        .result-item {
+            margin-bottom: 12px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .result-item strong {
+            color: #2d3748;
+            display: inline-block;
+            width: 180px;
+        }
+        
+        .result-block-step {
+            background: rgba(255, 255, 255, 0.7);
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 5px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            font-size: 13px;
+            color: #2d3748;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .error-box {
+            background-color: #ffebee;
+            color: #c62828;
+            border-left: 5px solid #e53935;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 25px;
+            display: none;
+            font-weight: bold;
+        }
+
+        /* ข้อมูลสายเครือข่าย */
+        .info-section {
+            margin-bottom: 30px;
+        }
+
+        .info-section h3 {
+            font-size: 18px;
+            color: #1e3c72;
+            margin-bottom: 12px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 6px;
+        }
+
+        .info-card-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 600px) {
+            .info-card-container { grid-template-columns: 1fr; }
+            .color-standard-box { grid-template-columns: 1fr !important; }
+            .main-layout { flex-direction: column; }
+            .sidebar-right-area { width: 100% !important; position: static !important; }
+        }
+
+        .info-card {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .info-card h4 {
+            color: #2a5298;
+            font-size: 15px;
+            margin-bottom: 8px;
+        }
+
+        .info-card p {
+            font-size: 13px;
+            color: #4a5568;
+            line-height: 1.5;
+        }
+
+        .color-standard-box {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        .color-card {
+            background: #fff;
+            border: 1px solid #cbd5e0;
+            border-radius: 8px;
+            padding: 12px;
+        }
+        .color-card h5 {
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #2d3748;
+            border-bottom: 1px solid #edf2f7;
+            padding-bottom: 4px;
+        }
+        .color-list-ol {
+            padding-left: 20px;
+            font-size: 13px;
+            color: #4a5568;
+            line-height: 1.6;
+        }
+
+        /* ระบบประวัติการทำงานย้ายมาฝั่งซ้าย */
+        .history-container {
+            background-color: #ffffff;
+            width: 100%;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            padding: 25px;
+            margin-top: 20px;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #edf2f7;
+            padding-bottom: 12px;
+            margin-bottom: 15px;
+        }
+
+        .history-header h2 {
+            font-size: 18px;
+            color: #2d3748;
+        }
+
+        .btn-clear-history {
+            background-color: #edf2f7;
+            color: #e53935;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .history-list {
+            max-height: 250px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .history-item {
+            padding: 12px 15px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #cbd5e0;
+            background-color: #f8f9fa;
+        }
+
+        .history-item.type-netmask { border-left-color: #1e88e5; background-color: #f1f8ff; }
+        .history-item.type-ipv4 { border-left-color: #43a047; background-color: #f4faf4; }
+        .history-item.type-ipv6 { border-left-color: #8e24aa; background-color: #faf5fc; }
+
+        .btn-view-old-record {
+            background-color: #2a5298;
+            color: white;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .no-history {
+            text-align: center;
+            color: #a0aec0;
+            padding: 15px;
+        }
+
+        /* โซนระบบแอดมินย่อย */
+        .admin-panel-box {
+            background-color: #faf5ff;
+            border: 2px dashed #8b5cf6;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 15px;
+        }
+
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: white;
+            font-size: 13px;
+        }
+
+        .admin-table th {
+            background-color: #8b5cf6;
+            color: white;
+            padding: 8px;
+        }
+
+        .admin-table td {
+            border: 1px solid #e2e8f0;
+            padding: 8px;
+            text-align: center;
+        }
+
+        .badge-status {
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 11px;
+        }
+        .status-show { background-color: #d1fae5; color: #065f46; }
+        .status-hide { background-color: #fee2e2; color: #991b1b; }
+
+        .btn-action {
+            padding: 4px 8px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            color: white;
+            margin: 2px;
+        }
+        .btn-toggle-view { background-color: #3b82f6; }
+        .btn-del { background-color: #ef4444; }
+
+        .admin-grid-sections {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        /* === โซนขวา: ระบบแชท & สมาชิก === */
+        .sidebar-right-area {
+            width: 360px;
+            position: sticky;
+            top: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .chat-system-box {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .chat-auth-box {
+            background-color: #f7fafc;
+            border: 1px solid #edf2f7;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+        .chat-auth-box h4 {
+            font-size: 13px;
+            margin-bottom: 8px;
+            color: #4a5568;
+        }
+        .auth-input-group {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 5px;
+        }
+        .auth-input-group input {
+            flex: 1;
+            padding: 6px 10px;
+            font-size: 12px;
+            border: 1px solid #cbd5e0;
+            border-radius: 4px;
+        }
+        .btn-auth {
+            background-color: #3182ce;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            font-size: 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .chat-logs {
+            height: 280px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e0;
+            border-radius: 8px;
+            padding: 10px;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 13px;
+        }
+        .chat-msg {
+            padding: 8px 12px;
+            border-radius: 12px;
+            max-width: 85%;
+            line-height: 1.4;
+        }
+        .chat-msg.user { background-color: #e2e8f0; align-self: flex-start; border-top-left-radius: 2px; }
+        .chat-msg.admin { background-color: #d6bcfa; color: #44337a; align-self: flex-end; font-weight: 500; border-top-right-radius: 2px; }
+        
+        .chat-user-status-lbl {
+            font-size: 12px; 
+            font-weight: bold; 
+            color: #4a5568; 
+            margin-bottom: 8px; 
+            display: none;
+        }
+
+        .chat-emoji-container {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 8px;
+            padding: 4px;
+            background-color: #edf2f7;
+            border-radius: 6px;
+            flex-wrap: wrap;
+        }
+        .emoji-btn {
+            background: white;
+            border: 1px solid #cbd5e0;
+            padding: 3px 6px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: transform 0.1s;
+        }
+        .emoji-btn:hover {
+            transform: scale(1.15);
+            background-color: #e2e8f0;
+        }
+
+        .chat-input-flex {
+            display: flex;
+            gap: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="topAnnouncementBanner" class="announcement-banner">
+    <span id="announcementText">📢 ยินดีต้อนรับสู่ศูนย์กลางระบบเครือข่ายอินเทอร์เน็ต</span>
+    <button onclick="this.parentElement.style.display='none'" style="background:none; border:none; cursor:pointer; font-weight:bold; color:#744210;">✕</button>
+</div>
+
+<div class="main-layout">
+    
+    <div class="left-content-area">
+        <div class="container">
+            <div class="header">
+                <h1>🌐 IP Network & Content Infrastructure</h1>
+                <p>เครื่องมือวิเคราะห์เครือข่ายระดับลึก และศูนย์จัดการคลังข้อมูลอิสระ</p>
+                <button class="admin-badge-btn" id="adminStatusBtn" onclick="toggleAdminAccess()">🔒 ตรวจสอบสิทธิ์แอดมิน</button>
+            </div>
+
+            <div class="tabs">
+                <button class="tab-btn active" id="btn-tab-ipv4" onclick="switchTab('ipv4-tab', this)">IPv4 Calculator</button>
+                <button class="tab-btn" id="btn-tab-ipv6" onclick="switchTab('ipv6-tab', this)">IPv6 Expanded</button>
+                <button class="tab-btn" id="btn-tab-cable" onclick="switchTab('cable-tab', this)">🔌 คลังข้อมูลระบบ</button>
+                <button class="tab-btn" id="btn-tab-admin" onclick="switchTab('admin-tab', this)" style="color:#8b5cf6; display:none;">⚙️ ระบบแอดมิน (CMS)</button>
+            </div>
+
+            <div class="content">
+                
+                <div id="ipv4-tab" class="tab-content active">
+                    <div class="input-group">
+                        <label for="ipv4-input">กรอกข้อมูล IPv4 ที่ต้องการคำนวณ</label>
+                        <input type="text" id="ipv4-input" placeholder="เช่น 192.168.1.1, 194.17.10.0/27 หรือ เลขฐานสอง">
+                        <div class="help-text">รองรับ 3 รูปแบบ: เลขฐานสองสี่กลุ่ม, CIDR สแลชพรีฟิก (เช่น /24), หรือ IP ปกติเพื่อแปลงเป็นฐานสอง</div>
+                    </div>
+                    <button class="btn-calc" onclick="calculateIPv4()">วิเคราะห์และคำนวณ</button>
+                    <div id="ipv4-error" class="error-box"></div>
+                    <div id="ipv4-result" class="result-box"></div>
+                </div>
+
+                <div id="ipv6-tab" class="tab-content">
+                    <div class="input-group">
+                        <label for="ipv6-input">กรอกเลข IPv6 (แบบย่อหรือเต็ม)</label>
+                        <input type="text" id="ipv6-input" placeholder="เช่น 2001:db8::ff00:42:8329">
+                        <div class="help-text">ระบบจะทำการขยายเลขที่ย่อด้วย "::" ออกมาเป็นเลขโครงสร้างแบบเต็ม 8 กลุ่มย่อยอัตโนมัติ</div>
+                    </div>
+                    <button class="btn-calc" onclick="calculateIPv6()">ขยายรูปแบบ IPv6</button>
+                    <div id="ipv6-error" class="error-box"></div>
+                    <div id="ipv6-result" class="result-box"></div>
+                </div>
+
+                <div id="cable-tab" class="tab-content">
+                    <div class="info-section">
+                        <h3>📊 รายการคลังข้อมูลและองค์ความรู้ระบบอินเทอร์เน็ต</h3>
+                        <p style="font-size: 14px; color: #4a5568; margin-bottom: 15px; line-height: 1.5;">รวบรวมข้อมูล ข่าวสาร และองค์ความรู้ที่อัปเดตล่าสุดจากทางผู้ดูแลระบบโดยตรง:</p>
+                        <div id="dynamicKnowledgeContainer" style="display: flex; flex-direction: column; gap: 20px;"></div>
+                    </div>
+
+                    <div class="info-section">
+                        <h3>🔌 ประเภทของหัวสายเน็ตและตัวต่อ (Network Connectors)</h3>
+                        <div class="info-card-container">
+                            <div class="info-card">
+                                <h4>🔹 หัว RJ-45 (Registered Jack 45)</h4>
+                                <p>เป็นหัวต่อมาตรฐานที่ใช้กับสายแลน (UTP) มีพินโลหะภายในทั้งหมด 8 พิน รองรับการเข้าสายแบบมาตรฐาน T568A และ T568B ใช้เชื่อมต่อคอมพิวเตอร์และสวิตช์หลัก มีทั้งรุ่นปกติและรุ่นพิเศษแบบทะลุเพื่อให้เข้าสายได้ง่ายขึ้น</p>
+                            </div>
+                            <div class="info-card">
+                                <h4>🔹 หัว RJ-11 (Registered Jack 11)</h4>
+                                <p>หัวต่อขนาดเล็กกว่า RJ-45 มีพินเชื่อมต่อภายใน 4 หรือ 6 พิน นิยมใช้สำหรับสายโทรศัพท์บ้านพื้นฐาน และต่อเข้าช่อง ADSL/VDSL ของโมเด็มรุ่นเก่า</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-section">
+                        <h3>🎨 มาตรฐานการเรียงสีสายแลน (EIA/TIA-568)</h3>
+                        <div class="color-standard-box">
+                            <div class="color-card">
+                                <h5 style="color:#2b6cb0;">🟢 มาตรฐาน T568A</h5>
+                                <ol class="color-list-ol">
+                                    <li>ขาว-เขียว</li><li>เขียว</li><li>ขาว-ส้ม</li><li>น้ำเงิน</li>
+                                    <li>ขาว-น้ำเงิน</li><li>ส้ม</li><li>ขาว-น้ำตาล</li><li>น้ำตาล</li>
+                                </ol>
+                            </div>
+                            <div class="color-card">
+                                <h5 style="color:#dd6b20;">🟠 มาตรฐาน T568B (นิยมมากที่สุด)</h5>
+                                <ol class="color-list-ol">
+                                    <li>ขาว-ส้ม</li><li>ส้ม</li><li>ขาว-เขียว</li><li>น้ำเงิน</li>
+                                    <li>ขาว-น้ำเงิน</li><li>เขียว</li><li>ขาว-น้ำตาล</li><li>น้ำตาล</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="admin-tab" class="tab-content">
+                    <h2 style="color:#6d28d9; margin-bottom: 15px;">🛠️ ศูนย์ควบคุมระบบแอดมินระดับสูง (Advanced CMS)</h2>
+                    
+                    <div class="admin-panel-box">
+                        <h3 style="color:#8b5cf6; margin-bottom:10px;">📦 หมวดหมู่: อัปเดตและเขียนข้อมูลลงคลังความรู้หน้าเว็บ</h3>
+                        <div style="display:flex; flex-direction:column; gap:10px;">
+                            <input type="text" id="admDocTitle" placeholder="หัวข้อหลัก / ชื่อบทความเรื่องที่ต้องการเขียน..." style="padding:10px; border:1px solid #cbd5e0; border-radius:6px;">
+                            <textarea id="admDocContent" placeholder="เนื้อหารายละเอียดด้านใน... สามารถเขียนอธิบายข้อมูลต่าง ๆ เข้าไปได้ยาว ๆ แบบอิสระเสรี" rows="4" style="padding:10px; border:1px solid #cbd5e0; border-radius:6px; resize:vertical; font-size:14px;"></textarea>
+                        </div>
+                        <button class="btn-calc" style="background-color:#8b5cf6; margin-top:10px; padding:10px;" onclick="saveDynamicContent()">💾 บันทึกและส่งข้อมูลขึ้นคลังความรู้</button>
+                        
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>หัวข้อข้อมูล</th>
+                                    <th>Subnet / สถานะ</th>
+                                    <th>การจัดการคลัง</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminKnowledgeControlBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="admin-grid-sections">
+                        <div class="admin-panel-box" style="background-color: #fffaf0; border-color: #dd6b20;">
+                            <h3 style="color:#dd6b20; margin-bottom:10px;">👥 หมวดหมู่: ตรวจสอบผู้ใช้ปัจจุบัน & แบน IP</h3>
+                            <table class="admin-table" style="margin-top:5px;">
+                                <thead>
+                                    <tr style="background-color:#dd6b20;">
+                                        <th>จำลอง IP ผู้ใช้</th>
+                                        <th>อุปกรณ์/เบราว์เซอร์</th>
+                                        <th>การจัดการ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminUsersTableBody"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="admin-panel-box" style="background-color: #f7fafc; border-color: #4a5568;">
+                            <h3 style="color:#4a5568; margin-bottom:10px;">📋 หมวดหมู่: ล็อกประวัติการเข้าใช้งาน (Access Logs)</h3>
+                            <div id="adminAccessLogs" style="max-height:150px; overflow-y:auto; font-family:monospace; font-size:11px; background:white; padding:8px; border:1px solid #cbd5e0; border-radius:6px;"></div>
+                        </div>
+
+                        <div class="admin-panel-box" style="background-color: #f0fff4; border-color: #38a169;">
+                            <h3 style="color:#38a169; margin-bottom:10px;">📢 หมวดหมู่: ส่งอีเมลข่าวสาร & ปล่อยประกาศระบบ</h3>
+                            <div style="margin-bottom:15px; background:white; padding:10px; border-radius:6px; border:1px solid #c6f6d5;">
+                                <label style="font-size:13px; font-weight:bold;">📍 ปล่อยประกาศขึ้นแถบบนสุดของเว็บ:</label>
+                                <div style="display:flex; gap:8px; margin-top:5px;">
+                                    <input type="text" id="admAnnounceInput" placeholder="พิมพ์ข้อความที่ต้องการประกาศ..." style="flex:1; padding:8px; border:1px solid #cbd5e0; border-radius:4px; font-size:13px;">
+                                    <button onclick="publishAnnouncement()" style="background-color:#38a169; color:white; border:none; padding:8px 12px; border-radius:4px; cursor:pointer; font-size:13px; font-weight:bold;">ประกาศ</button>
+                                </div>
+                            </div>
+                            <div style="background:white; padding:10px; border-radius:6px; border:1px solid #c6f6d5;">
+                                <label style="font-size:13px; font-weight:bold;">✉️ แบบฟอร์มส่งอีเมลแจ้งผู้ใช้ (Email Marketing):</label>
+                                <input type="email" id="admEmailTarget" placeholder="ระบุอีเมลปลายทาง..." style="width:100%; padding:8px; margin-top:5px; border:1px solid #cbd5e0; border-radius:4px; font-size:13px;">
+                                <textarea id="admEmailContent" placeholder="พิมพ์เนื้อหาอีเมลข่าวสาร..." rows="2" style="width:100%; padding:8px; margin-top:5px; border:1px solid #cbd5e0; border-radius:4px; font-size:13px; resize:none;"></textarea>
+                                <button onclick="dispatchAdminEmail()" style="background-color:#2f855a; color:white; border:none; padding:8px 12px; border-radius:4px; cursor:pointer; font-size:13px; font-weight:bold; width:100%; margin-top:5px;">🚀 ส่งจดหมายข่าวอีเมล</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="history-container">
+            <div class="history-header">
+                <h2>🕒 ประวัติและล็อกการคำนวณทั้งหมดในระบบ</h2>
+                <button class="btn-clear-history" onclick="clearHistory()">ล้างประวัติทั้งหมด</button>
+            </div>
+            <div id="history-list" class="history-list">
+                <div class="no-history">ยังไม่มีประวัติการคำนวณในเซสชันนี้</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar-right-area">
+        <div class="chat-system-box">
+            <h3 style="font-size:15px; color:#2d3748; margin-bottom:12px; display:flex; align-items:center; gap:6px;">💬 ระบบแชทสด (Live Chat Matrix)</h3>
+            
+            <div id="chatAuthSection" class="chat-auth-box">
+                <h4>🔐 กรุณาลงทะเบียน/เข้าสู่ระบบก่อนร่วมสนทนา</h4>
+                <div class="auth-input-group">
+                    <input type="text" id="chatRegUsername" placeholder="ตั้งชื่อผู้ใช้งาน...">
+                    <button class="btn-auth" onclick="registerChatUser()">เข้าใช้แชท</button>
+                </div>
+            </div>
+            
+            <div id="chatUserStatusLabel" class="chat-user-status-lbl">
+                สถานะ: 👤 กำลังเข้าใช้งานด้วยชื่อ <span id="currentChatUserText" style="color:#2b6cb0;">-</span>
+            </div>
+
+            <div class="chat-logs" id="chatLogsArea">
+                <div class="chat-msg user"><strong>ระบบบอต:</strong> ยินดีต้อนรับค่ะ! โปรดทำการสมัครหรือลงทะเบียนทางด้านบนก่อนพิมพ์ข้อความคุยกับเรานะคะ 😊</div>
+            </div>
+            
+            <div class="chat-emoji-container">
+                <button class="emoji-btn" onclick="appendEmojiToInput('🌐')">🌐</button>
+                <button class="emoji-btn" onclick="appendEmojiToInput('💻')">💻</button>
+                <button class="emoji-btn" onclick="appendEmojiToInput('🔌')">🔌</button>
+                <button class="emoji-btn" onclick="appendEmojiToInput('🚀')">🚀</button>
+                <button class="emoji-btn" onclick="appendEmojiToInput('🔑')">🔑</button>
+                <button class="emoji-btn" onclick="appendEmojiToInput('💬')">💬</button>
+                <button class="emoji-btn" onclick="appendEmojiToInput('👍')">👍</button>
+                <button class="emoji-btn" onclick="appendEmojiToInput('⚠️')">⚠️</button>
+            </div>
+
+            <div class="chat-input-flex">
+                <input type="text" id="chatMessageInput" placeholder="ต้องลงทะเบียนเข้าสู่ระบบก่อนพิมพ์..." disabled style="flex:1; padding:8px; border:1px solid #cbd5e0; border-radius:6px; font-size:13px;" onkeypress="if(event.key==='Enter') sendChatMessage()">
+                <button id="chatSendBtn" onclick="sendChatMessage()" disabled style="background-color:#4a5568; color:white; border:none; padding:8px 15px; border-radius:6px; cursor:pointer; font-weight:bold; font-size:13px;">ส่ง</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let knowledgeDatabase = [
+        { id: 1, title: "คู่มือสายแลน Cat 5e เบื้องต้น", content: "สายประเภทนี้รองรับความเร็วสูงสุดที่ 1 Gbps มีแบนด์วิดท์อยู่ที่ 100 MHz เหมาะสำหรับระบบเน็ตเวิร์กภายในบ้านทั่วไปที่ระยะทางไม่เกิน 100 เมตร", isVisible: true },
+        { id: 2, title: "ทำความเข้าใจสาย Cat 6 และข้อจำกัดความเร็ว", content: "สาย Cat 6 รองรับความเร็วสูงสุด 10 Gbps หากใช้งานในระยะทางสั้นไม่เกิน 55 เมตร แต่ถ้าเดินสายยาวเต็มระยะ 100 เมตร ความเร็วจะตกลงมาอยู่ที่ระดับความเร็วสูงสุดประมาณ 1 Gbps โดยทำงานบน Bandwidth 250 MHz", isVisible: true }
+    ];
+
+    let activeUsersDatabase = [
+        { ip: "192.168.1.45", agent: "Chrome / Windows 11" },
+        { ip: "172.20.10.3", agent: "Safari / iPhone iOS 17" },
+        { ip: "10.0.0.122", agent: "Firefox / MacOS Sequoia" }
+    ];
+
+    let cachedHistoryRecords = [];
+    let isAdminAuthenticated = false;
+    let registeredChatSessionName = ""; 
+
+    window.onload = function() {
+        renderKnowledgeContentData();
+        renderActiveUsersData();
+        logAccessAction("127.0.0.1", "เข้าสู่หน้าเว็บ (เดสก์ท็อป)");
+    };
+
+    // ฟังก์ชันดึง Class ของ IP ตามเงื่อนไขที่คุณระบุมาครบทุก Class
+    const getIpClass = (firstOctet) => {
+        if (firstOctet >= 1 && firstOctet <= 126) return "Class A";
+        if (firstOctet === 127) return "Class A (Loopback)";
+        if (firstOctet >= 128 && firstOctet <= 191) return "Class B";
+        if (firstOctet >= 192 && firstOctet <= 223) return "Class C";
+        if (firstOctet >= 224 && firstOctet <= 239) return "Class D (Multicast)";
+        if (firstOctet >= 240 && firstOctet <= 255) return "Class E (Experimental)";
+        return "Other";
+    };
+
+    function registerChatUser() {
+        const username = document.getElementById('chatRegUsername').value.trim();
+        if(!username) { alert("กรุณากรอกชื่อผู้ใช้งานก่อนค่ะ"); return; }
+        
+        registeredChatSessionName = username;
+        document.getElementById('chatAuthSection').style.display = "none";
+        document.getElementById('chatUserStatusLabel').style.display = "block";
+        document.getElementById('currentChatUserText').innerText = username;
+        
+        document.getElementById('chatMessageInput').disabled = false;
+        document.getElementById('chatMessageInput').placeholder = "พิมพ์ข้อความสนทนาที่นี่...";
+        document.getElementById('chatSendBtn').disabled = false;
+        
+        alert(`🎉 ยินดีต้อนรับคุณ ${username} เข้าสู่ระบบสำเร็จ!`);
+        logAccessAction("CLIENT", `ผู้ใช้ทำการลงทะเบียนแชทชื่อ: ${username}`);
+    }
+
+    function appendEmojiToInput(emoji) {
+        const input = document.getElementById('chatMessageInput');
+        if(input.disabled) return;
+        input.value += emoji;
+        input.focus();
+    }
+
+    function logAccessAction(ip, activity) {
+        const container = document.getElementById('adminAccessLogs');
+        if (!container) return;
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('th-TH');
+        container.innerHTML += `[${timeStr}] IP: ${ip} -> ทำกิจกรรม: ${activity}<br>`;
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function renderActiveUsersData() {
+        const body = document.getElementById('adminUsersTableBody');
+        body.innerHTML = "";
+        if(activeUsersDatabase.length === 0) {
+            body.innerHTML = `<tr><td colspan="3" style="color:#a0aec0; padding:10px;">ไม่มีผู้ใช้คนอื่นออนไลน์อยู่ในขณะนี้</td></tr>`;
+            return;
+        }
+        activeUsersDatabase.forEach((user, index) => {
+            body.innerHTML += `<tr>
+                <td><strong>${user.ip}</strong></td>
+                <td>${user.agent}</td>
+                <td><button class="btn-action btn-del" onclick="banUserIP('${user.ip}', ${index})">🚫 แบน IP</button></td>
+            </tr>`;
+        });
+    }
+
+    function banUserIP(ip, index) {
+        if(confirm(`⚠️ คุณแน่ใจใช่ไหมที่จะทำตัดสิทธิ์และ "แบน IP: ${ip}" ออกจากระบบถาวร?`)) {
+            logAccessAction("SYSTEM", `ทำการแบนไอพีหมายเลข [ ${ip} ] สำเร็จ`);
+            activeUsersDatabase.splice(index, 1);
+            renderActiveUsersData();
+            alert(`🔒 ทำการสั่งแบนไอพี ${ip} เรียบร้อยแล้ว`);
+        }
+    }
+
+    function publishAnnouncement() {
+        const msg = document.getElementById('admAnnounceInput').value.trim();
+        if(!msg) { alert("กรุณาใส่ข้อความประกาศ"); return; }
+        document.getElementById('announcementText').innerText = "📢 " + msg;
+        document.getElementById('topAnnouncementBanner').style.display = "flex";
+        logAccessAction("ADMIN", `แก้ไขข้อความประกาศส่วนหัว: "${msg}"`);
+        document.getElementById('admAnnounceInput').value = "";
+    }
+
+    function dispatchAdminEmail() {
+        const email = document.getElementById('admEmailTarget').value.trim();
+        const content = document.getElementById('admEmailContent').value.trim();
+        if(!email || !content) { alert("กรุณากรอกข้อมูลเมลปลายทางและเนื้อหาให้ครบถ้วน"); return; }
+        
+        alert(`📧 ส่งจดหมายข่าวจำลองสำเร็จ!\nTo: ${email}\nStatus: Sent via Mail Server`);
+        logAccessAction("ADMIN", `ส่งอีเมลจดหมายข่าวไปยังกล่องข้อความ: ${email}`);
+        document.getElementById('admEmailTarget').value = "";
+        document.getElementById('admEmailContent').value = "";
+    }
+
+    function sendChatMessage() {
+        const msgInput = document.getElementById('chatMessageInput');
+        const message = msgInput.value.trim();
+        if(!message) return;
+
+        let senderName = "";
+        let msgClass = "";
+
+        if (isAdminAuthenticated) {
+            senderName = "🔑 แอดมินระบบ";
+            msgClass = "admin";
+        } else if (registeredChatSessionName !== "") {
+            senderName = `👤 ${registeredChatSessionName}`;
+            msgClass = "user";
+        } else {
+            alert("โปรดลงทะเบียนสมาชิกก่อนส่งข้อความ!");
+            return;
+        }
+
+        const chatArea = document.getElementById('chatLogsArea');
+        const msgElement = document.createElement('div');
+        msgElement.className = `chat-msg ${msgClass}`;
+        msgElement.innerHTML = `<strong>${senderName}:</strong> ${message}`;
+        chatArea.appendChild(msgElement);
+        
+        logAccessAction(isAdminAuthenticated ? "ADMIN" : "CLIENT", `ส่งข้อความแชท: "${message}"`);
+        msgInput.value = "";
+        chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    // ฟังก์ชันเปิด/ตรวจสอบสิทธิ์แอดมิน (ปรับปรุงระบบตรวจเช็คอีเมลแอดมินโดยตรง)
+    function toggleAdminAccess() {
+        if (!isAdminAuthenticated) {
+            let emailInput = prompt("🔒 กรุณากรอกอีเมลผู้ดูแลระบบเพื่อตรวจสอบสิทธิ์ (Admin Email):");
+            
+            // ตรวจเช็คว่าอีเมลตรงกับบัญชีแอดมินที่กำหนดไว้หรือไม่
+            if (emailInput !== null && emailInput.trim() === "stu69319011814") {
+                isAdminAuthenticated = true;
+                alert("✅ ยืนยันสิทธิ์แอดมินสำเร็จ! เมนูระบบแอดมิน (CMS) พร้อมฟังก์ชันแชทแอดมินเปิดใช้งานแล้ว");
+                document.getElementById('btn-tab-admin').style.display = "block";
+                document.getElementById('adminStatusBtn').innerHTML = "🔓 บัญชีแอดมินล็อกอินอยู่";
+                document.getElementById('adminStatusBtn').style.backgroundColor = "#8b5cf6";
+                document.getElementById('chatRoleAdminOpt').disabled = false;
+                logAccessAction("127.0.0.1", "แอดมินยืนยันสิทธิ์ผ่านอีเมลสำเร็จ");
+            } else if (emailInput !== null) {
+                alert("❌ อีเมลไม่ถูกต้อง! ปฏิเสธการเข้าถึงส่วนกลางของผู้ดูแลระบบ");
+            }
+        } else {
+            let logoutConfirm = confirm("คุณต้องการออกจากระบบเซสชันแอดมินใช่หรือไม่?");
+            if (logoutConfirm) {
+                isAdminAuthenticated = false;
+                document.getElementById('btn-tab-admin').style.display = "none";
+                document.getElementById('adminStatusBtn').innerHTML = "🔒 ตรวจสอบสิทธิ์แอดมิน";
+                document.getElementById('adminStatusBtn').style.backgroundColor = "rgba(255, 255, 255, 0.2)";
+                document.getElementById('chatRoleAdminOpt').disabled = true;
+                document.getElementById('chatSenderRole').value = "ผู้ใช้ทั่วไป";
+                switchTab('ipv4-tab', document.getElementById('btn-tab-ipv4'));
+                logAccessAction("127.0.0.1", "แอดมินออกจากระบบเซสชัน");
+            }
+        }
+    }
+
+    function renderKnowledgeContentData() {
+        const webContainer = document.getElementById('dynamicKnowledgeContainer');
+        const adminTableBody = document.getElementById('adminKnowledgeControlBody');
+        
+        webContainer.innerHTML = "";
+        adminTableBody.innerHTML = "";
+
+        if(knowledgeDatabase.length === 0) {
+            webContainer.innerHTML = `<p style='color:#a0aec0; text-align:center;'>ขณะนี้คลังข้อมูลว่างเปล่า รอการเขียนเนื้อหาจากแอดมิน...</p>`;
+        }
+
+        knowledgeDatabase.forEach(item => {
+            if (item.isVisible) {
+                let cardHTML = `<div class="info-card" style="border-left: 5px solid #2a5298;">
+                    <h4 style="font-size:16px; margin-bottom:5px; color:#1e3c72;">📝 ${item.title}</h4>
+                    <p style="font-size:14px; color:#2d3748; line-height:1.6; white-space: pre-wrap;">${item.content}</p>
+                </div>`;
+                webContainer.innerHTML += cardHTML;
+            }
+
+            let statusBadge = item.isVisible ? 
+                `<span class="badge-status status-show">เปิดแสดงผล</span>` : 
+                `<span class="badge-status status-hide">ปิดซ่อน</span>`;
+                
+            let toggleBtnText = item.isVisible ? "👁️‍🗨️ ปิดโชว์" : "👁️ เปิดโชว์";
+
+            let adminRow = `<tr>
+                <td style="text-align:left; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><strong>${item.title}</strong></td>
+                <td>${statusBadge}</td>
+                <td>
+                    <button class="btn-action btn-toggle-view" onclick="toggleKnowledgeVisibility(${item.id})">${toggleBtnText}</button>
+                    <button class="btn-action btn-del" onclick="deleteKnowledgeItem(${item.id})">🗑️ ลบ</button>
+                </td>
+            </tr>`;
+            adminTableBody.innerHTML += adminRow;
+        });
+    }
+
+    function saveDynamicContent() {
+        const title = document.getElementById('admDocTitle').value.trim();
+        const content = document.getElementById('admDocContent').value.trim();
+
+        if (!title || !content) {
+            alert("⚠️ ปฏิเสธการบันทึก! กรุณากรอกทั้งหัวข้อหลักและเนื้อหาข้อความให้เรียบร้อย");
+            return;
+        }
+
+        let newId = knowledgeDatabase.length > 0 ? Math.max(...knowledgeDatabase.map(o => o.id)) + 1 : 1;
+        knowledgeDatabase.push({ id: newId, title: title, content: content, isVisible: true });
+
+        document.getElementById('admDocTitle').value = "";
+        document.getElementById('admDocContent').value = "";
+
+        alert(`✨ ทำการอัปเดตบทความเรื่อง "${title}" ลงในคลังข้อมูลเรียบร้อยแล้ว!`);
+        logAccessAction("ADMIN", `เพิ่มข้อมูลเรื่องใหม่เข้าไปในคลัง: ${title}`);
+        renderKnowledgeContentData();
+    }
+
+    function toggleKnowledgeVisibility(id) {
+        let index = knowledgeDatabase.findIndex(x => x.id === id);
+        if (index !== -1) {
+            knowledgeDatabase[index].isVisible = !knowledgeDatabase[index].isVisible;
+            logAccessAction("ADMIN", `เปลี่ยนสถานะการมองเห็นคลังข้อมูล ID: ${id}`);
+            renderKnowledgeContentData();
+        }
+    }
+
+    function deleteKnowledgeItem(id) {
+        if(confirm("คุณแน่ใจใช่หรือไม่ที่จะทำการลบเนื้อหาบทความชิ้นนี้ออกจากฐานคลังข้อมูลถาวร?")) {
+            knowledgeDatabase = knowledgeDatabase.filter(x => x.id !== id);
+            logAccessAction("ADMIN", `ลบเนื้อหาข้อมูลออกจากฐานระบบ: ID ${id}`);
+            renderKnowledgeContentData();
+        }
+    }
+
+    function switchTab(tabId, element) {
+        document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        element.classList.add('active');
+        logAccessAction("CLIENT", `ผู้ใช้เปลี่ยนไปเปิดใช้งานแท็บเมนู: ${tabId}`);
+    }
+
+    function showError(element, message) {
+        element.innerHTML = message;
+        element.style.display = 'block';
+    }
+
+    function addRecordToHistory(inputType, inputData, summaryInfo, resultBoxHTML, modeClassName) {
+        const historyList = document.getElementById('history-list');
+        const noHistory = historyList.querySelector('.no-history');
+        if (noHistory) noHistory.remove();
+
+        const now = new Date();
+        const timeString = now.toLocaleTimeString('th-TH') + ' น.';
+        const recordId = 'rec_' + Date.now();
+
+        cachedHistoryRecords.push({ id: recordId, tabType: (inputType === 'ipv6') ? 'ipv6' : 'ipv4', modeClass: modeClassName, html: resultBoxHTML });
+        let typeClass = (inputType === 'netmask') ? 'type-netmask' : (inputType === 'ipv4') ? 'type-ipv4' : 'type-ipv6';
+
+        const item = document.createElement('div');
+        item.className = `history-item ${typeClass}`;
+        item.innerHTML = `
+            <div>
+                <strong>📥 อินพุต:</strong> ${inputData} | 📝 สรุป: ${summaryInfo} <span style="color:#888; font-size:11px;">(${timeString})</span>
+            </div>
+            <button class="btn-view-old-record" onclick="loadOldRecord('${recordId}')">ดูย้อนหลัง</button>
+        `;
+        historyList.insertBefore(item, historyList.firstChild);
+        logAccessAction("CALCULATOR", `ประมวลผลคำนวณข้อมูลเครือข่ายสำเร็จ (${summaryInfo})`);
+    }
+
+    function loadOldRecord(recordId) {
+        const record = cachedHistoryRecords.find(r => r.id === recordId);
+        if (!record) return;
+
+        if (record.tabType === 'ipv4') {
+            switchTab('ipv4-tab', document.getElementById('btn-tab-ipv4'));
+            const resBox = document.getElementById('ipv4-result');
+            resBox.className = 'result-box ' + record.modeClass;
+            resBox.innerHTML = record.html;
+            resBox.style.display = 'block';
+            document.getElementById('ipv4-error').style.display = 'none';
+        } else {
+            switchTab('ipv6-tab', document.getElementById('btn-tab-ipv6'));
+            const resBox = document.getElementById('ipv6-result');
+            resBox.className = 'result-box ' + record.modeClass;
+            resBox.innerHTML = record.html;
+            resBox.style.display = 'block';
+            document.getElementById('ipv6-error').style.display = 'none';
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function clearHistory() {
+        document.getElementById('history-list').innerHTML = `<div class="no-history">ยังไม่มีประวัติการคำนวณในเซสชันนี้</div>`;
+        cachedHistoryRecords = [];
+    }
+
+    // ==========================================
+    // ส่วนคำนวณ IPv4 ที่นำตรรกะและวิธีคิดของคุณกลับมาแสดงผลเต็มรูปแบบ
+    // ==========================================
+    function calculateIPv4() {
+        const inputElement = document.getElementById('ipv4-input');
+        const resultBox = document.getElementById('ipv4-result');
+        const errorBox = document.getElementById('ipv4-error');
+        
+        resultBox.style.display = 'none';
+        errorBox.style.display = 'none';
+        const content = inputElement.value.replace(/\s/g, "");
+
+        if (!content) { showError(errorBox, "กรุณากรอกข้อมูลอินพุต"); return; }
+
+        // 1. ตรวจสอบรูปแบบ Binary (Netmask / IP)
+        if (/^[01.]+$/.test(content) && content.split('.').length === 4) {
+            const parts = content.split('.');
+            let calculationSteps = "";
+            let totalOnes = 0;
+            let isNetmask = true;
+            let previousBit = '1';
+
+            const decimalParts = parts.map((part) => {
+                const bits = part.split('');
+                const weights = [128, 64, 32, 16, 8, 4, 2, 1];
+                let sum = 0;
+                let steps = [];
+                
+                bits.forEach((bit, i) => {
+                    if (isNetmask) {
+                        if (previousBit === '0' && bit === '1') isNetmask = false;
+                        if (bit === '1') totalOnes++;
+                        previousBit = bit;
+                    }
+                    if (bit === '1') {
+                        sum += weights[i];
+                        steps.push(weights[i]);
+                    }
+                });
+                calculationSteps += `📍 ${part} ➔ ${steps.join(' + ') || 0} = **${sum}**\n`;
+                return sum;
+            });
+
+            const ipResult = decimalParts.join('.');
+            
+            if (isNetmask && totalOnes > 0 && totalOnes <= 32) {
+                const usableHosts = totalOnes >= 31 ? 0 : Math.pow(2, 32 - totalOnes) - 2;
+                resultBox.className = 'result-box netmask-mode';
+                resultBox.innerHTML = `
+                    <div class="result-title">🎛️ Netmask Binary to Decimal</div>
+                    <div class="result-item">แปลงค่าหน้ากากเครือข่าย (Subnet Mask) จากฐานสองเป็นฐานสิบ</div>
+                    <div class="result-item"><strong>📥 Binary Input:</strong> ${content}</div>
+                    <div class="result-item"><strong>🧮 Calculation:</strong><div class="result-block-step">${calculationSteps}</div></div>
+                    <div class="result-item"><strong>📤 Subnet Mask:</strong> <b>${ipResult}</b></div>
+                    <div class="result-item"><strong>🔌 Prefix Length:</strong> <b>/${totalOnes}</b></div>
+                    <div class="result-item"><strong>🖥️ Usable Hosts:</strong> <b>${usableHosts.toLocaleString()}</b> Hosts</div>
+                `;
+                resultBox.style.display = 'block';
+                addRecordToHistory('netmask', content, `Subnet Mask: ${ipResult}`, resultBox.innerHTML, 'netmask-mode');
+            } else {
+                const first = decimalParts[0];
+                let ipClass = getIpClass(first);
+                resultBox.className = 'result-box ip-mode';
+                resultBox.innerHTML = `
+                    <div class="result-title">🖥️ Binary to Decimal Result</div>
+                    <div class="result-item"><strong>📥 Binary Input:</strong> ${content}</div>
+                    <div class="result-item"><strong>🧮 Calculation:</strong><div class="result-block-step">${calculationSteps}</div></div>
+                    <div class="result-item"><strong>📤 Result IP:</strong> <b>${ipResult}</b></div>
+                    <div class="result-item"><strong>📂 Class:</strong> <b>${ipClass}</b></div>
+                `;
+                resultBox.style.display = 'block';
+                addRecordToHistory('ipv4', content, `แปลงได้ IP: ${ipResult} (${ipClass})`, resultBox.innerHTML, 'ip-mode');
+            }
+
+        // 2. ตรวจสอบรูปแบบ CIDR (เช่น 194.17.10.0/27)
+        } else if (/^(\d{1,3}\.){3}\d{1,3}\/([0-9]|[1-2][0-9]|3[0-2])$/.test(content)) {
+            const [ip, mask] = content.split('/');
+            const ipParts = ip.split('.').map(Number);
+            const prefix = parseInt(mask);
+
+            if (ipParts.some(num => num > 255)) { showError(errorBox, "ค่า Octet ใน IP ห้ามเกิน 255"); return; }
+
+            const firstOctet = ipParts[0];
+            let defaultPrefix = 8;
+            let ipClass = getIpClass(firstOctet);	
+
+            if (firstOctet >= 1 && firstOctet <= 126) { defaultPrefix = 8; }
+            else if (firstOctet >= 128 && firstOctet <= 191) { defaultPrefix = 16; }
+            else if (firstOctet >= 192 && firstOctet <= 223) { defaultPrefix = 24; }
+
+            const binaryMaskString = "1".repeat(prefix) + "0".repeat(32 - prefix);
+            const binaryMaskParts = binaryMaskString.match(/.{1,8}/g);
+            const formattedBinaryMask = binaryMaskParts.join('.');
+
+            const subnetBits = prefix > defaultPrefix ? prefix - defaultPrefix : 0;
+            const hostBits = 32 - prefix;
+
+            const totalSubnets = Math.pow(2, subnetBits);
+            const totalHostsPerSubnet = Math.pow(2, hostBits);
+
+            const activeOctetIndex = Math.floor((prefix - 1) / 8); 
+            const targetBinaryOctet = binaryMaskParts[activeOctetIndex] || "00000000";
+            
+            const weights = [128, 64, 32, 16, 8, 4, 2, 1];
+            let octetCalculationSteps = `**รายละเอียดวิธีคิดในไบต์ย่อยที่มีการยืมบิต:**\n`;
+            octetCalculationSteps += `• ค่าประจำตำแหน่ง:  128   64   32   16    8    4    2    1\n`;
+            octetCalculationSteps += `• บิตที่ตรงตำแหน่ง:   ${targetBinaryOctet.split('').join('    ')} \n`;
+            
+            let sumSteps = [];
+            targetBinaryOctet.split('').forEach((bit, i) => {
+                if (bit === '1') sumSteps.push(weights[i]);
+            });
+            octetCalculationSteps += `• รวมค่า: ${sumSteps.join(' + ') || 0} = **${sumSteps.reduce((a, b) => a + b, 0)}**`;
+
+            const maskLong = (prefix === 0) ? 0 : (0xFFFFFFFF << (32 - prefix)) >>> 0;
+            const subnetMask = [(maskLong >>> 24) & 0xFF, (maskLong >>> 16) & 0xFF, (maskLong >>> 8) & 0xFF, maskLong & 0xFF].join('.');
+            const ipLong = ((ipParts[0] << 24) | (ipParts[1] << 16) | (ipParts[2] << 8) | ipParts[3]) >>> 0;
+            const networkLong = (ipLong & maskLong) >>> 0;
+            const broadcastLong = (networkLong | (~maskLong >>> 0)) >>> 0;
+
+            const toIp = (num) => [(num >>> 24) & 0xFF, (num >>> 16) & 0xFF, (num >>> 8) & 0xFF, num & 0xFF].join('.');
+            
+            const usableHosts = prefix >= 31 ? 0 : totalHostsPerSubnet - 2;
+            const hostRange = prefix >= 31 ? "N/A" : `${toIp(networkLong + 1)} - ${toIp(broadcastLong - 1)}`;
+
+            resultBox.className = 'result-box ip-mode';
+            resultBox.innerHTML = `
+                <div class="result-title">🌐 CIDR Subnet Deep Calculation</div>
+                <div class="result-item">วิเคราะห์และคำนวณเครือข่ายจากอินพุต <b>${content}</b> (${ipClass})</div>
+                <div class="result-item"><strong>📝 1) แปลง Prefix เป็นฐานสอง (32 บิต):</strong><div class="result-block-step">${formattedBinaryMask}\n➔ มีเลข 1 ทั้งหมด ${prefix} ตัว และเลข 0 ทั้งหมด ${hostBits} ตัว</div></div>
+                <div class="result-item"><strong>📊 2) คำนวณหาจำนวน Subnet และ Host:</strong><div class="result-block-step">• บิตที่ยืมมาทำ Subnet มีจำนวน ${subnetBits} บิต ➔ สูตร 2^${subnetBits} = ${totalSubnets} Subnets\n• บิตที่เหลือทำ Host มีจำนวน ${hostBits} บิต ➔ สูตร 2^${hostBits} = ${totalHostsPerSubnet} Hosts (ใช้งานได้จริง: ${usableHosts})</div></div>
+                <div class="result-item"><strong>🧮 3) คำนวณหน้ากากเครือข่าย (Subnet Mask):</strong><div class="result-block-step">${octetCalculationSteps}</div></div>
+                <div class="result-item"><strong>📋 4) สรุปข้อมูลเครือข่าย (Network Summary):</strong><div class="result-block-step">• Subnet Mask: ${subnetMask}\n• Network IP: ${toIp(networkLong)}\n• Broadcast IP: ${toIp(broadcastLong)}\n• Host Range: ${hostRange}</div></div>
+            `;
+            resultBox.style.display = 'block';
+            addRecordToHistory('ipv4', content, `CIDR คำนวณเสร็จสิ้น (${ipClass})`, resultBox.innerHTML, 'ip-mode');
+
+        // 3. ตรวจสอบรูปแบบปกติ (IP ปกติแปลงเป็น Binary)
+        } else if (/^(\d{1,3}\.){3}\d{1,3}$/.test(content)) {
+            const ipParts = content.split('.').map(Number);
+            if (ipParts.some(num => num > 255)) { showError(errorBox, "ค่า Octet ห้ามเกิน 255"); return; }
+
+            const binaryResult = ipParts.map(p => p.toString(2).padStart(8, '0')).join('.');
+            const firstOctet = ipParts[0];
+            let ipClass = getIpClass(firstOctet);
+
+            resultBox.className = 'result-box ip-mode';
+            resultBox.innerHTML = `
+                <div class="result-title">🖥px; IPv4 to Binary Conversion</div>
+                <div class="result-item"><strong>📥 Decimal Input:</strong> <code>${content}</code> (📂 Class: <b>${ipClass}</b>)</div> 
+                <div class="result-item"><strong>📤 Binary Output:</strong> <code>${binaryResult}</code></div>
+            `;
+            resultBox.style.display = 'block';
+            addRecordToHistory('ipv4', content, `แปลงฐานสองสำเร็จ (${ipClass})`, resultBox.innerHTML, 'ip-mode');
+        } else {
+            showError(errorBox, "รูปแบบข้อมูล IPv4 ไม่ถูกต้อง");
+        }
+    }
+
+    // ==========================================
+    // ส่วนคำนวณ IPv6 ขยายกลุ่มแบบ Full Format
+    // ==========================================
+    function calculateIPv6() {
+        const inputElement = document.getElementById('ipv6-input');
+        const resultBox = document.getElementById('ipv6-result');
+        const errorBox = document.getElementById('ipv6-error');
+        
+        resultBox.style.display = 'none';
+        errorBox.style.display = 'none';
+        let input = inputElement.value.trim();
+
+        if (!input) { showError(errorBox, "กรุณากรอกข้อมูล IPv6"); return; }
+
+        if (/^[0-9a-fA-F:]+$/.test(input) && input.includes(':')) {
+            let fullIP = input;
+            if (fullIP.includes('::')) {
+                const [left, right] = fullIP.split('::');
+                const leftParts = left ? left.split(':') : [];
+                const rightParts = right ? right.split(':') : [];
+                const missing = 8 - (leftParts.length + rightParts.length);
+                fullIP = [...leftParts, ...Array(missing).fill('0000'), ...rightParts].join(':');
+            }
+            const parts = fullIP.split(':');
+            if (parts.length === 8 && !parts.some(b => b.length > 4)) {
+                const expandedParts = parts.map(p => p.padStart(4, '0'));
+                let displayTable = "";
+                expandedParts.forEach((p, i) => { displayTable += `🔸 กลุ่มที่ ${i+1}: <code>${p}</code>\n`; });
+                
+                resultBox.className = 'result-box ipv6-mode';
+                resultBox.innerHTML = `
+                    <div class="result-title">🌐 IPv6 Expanded View</div>
+                    <div class="result-item"><strong>📥 Input:</strong> <code>${input}</code></div>
+                    <div class="result-item"><strong>🔢 เลขทั้ง 8 กลุ่ม:</strong><div class="result-block-step">${displayTable}</div></div>
+                    <div class="result-item"><strong>📤 Full Format:</strong> <code>${expandedParts.join(':')}</code></div>
+                `;
+                resultBox.style.display = 'block';
+                addRecordToHistory('ipv6', input, "ขยายเลข IPv6 สำเร็จ", resultBox.innerHTML, 'ipv6-mode');
+            } else {
+                showError(errorBox, "ความยาวกลุ่มย่อยหรือจำนวนกลุ่ม IPv6 ไม่ถูกต้อง");
+            }
+        } else {
+            showError(errorBox, "รูปแบบโครงสร้าง IPv6 ไม่ถูกต้อง");
+        }
+    }
+</script>
+
+</body>
+</html>
